@@ -99,3 +99,25 @@ To try editing, click the picture icon, attach a photo, describe the change, and
 - Chat history is stored in the browser (`localStorage`). It does not sync across devices, and fal image links can expire, so very old images may not load.
 - Photos are limited to PNG, JPG or WebP files up to 5 MB.
 - The fal Agent SDK is in alpha, so its behaviour may change.
+
+## Application Screenshots
+
+### 1. Homepage
+The main interface of WishPix Creative Agent.
+
+![WishPix Homepage](Screenshots/homepage.png)
+
+### 2. Image Upload
+Upload an image to use as a reference for creative transformations.
+
+![Image Upload](Screenshots/upload.png)
+
+### 3. AI Image Generation
+Generate creative images using natural language prompts.
+
+![AI Image Generation](Screenshots/generate.png)
+
+### 4. Generated Image Preview
+View and download the generated image.
+
+![Generated Image Preview](Screenshots/photo.png)
