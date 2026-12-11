@@ -14,10 +14,12 @@ const sidebarBackdrop = document.getElementById("sidebarBackdrop");
 const menuBtn = document.getElementById("menuBtn");
 const historyList = document.getElementById("historyList");
 
+/* CHANGED: Live Server (port 5500) calls the local backend; the deployed site and
+   localhost:3000 call the same address they were opened from */
 const API_URL =
-    window.location.port === "3000"
-        ? "/api/generate"
-        : "http://127.0.0.1:3000/api/generate";
+    window.location.port === "5500"
+        ? "http://127.0.0.1:3000/api/generate"
+        : "/api/generate";
 
 const DEFAULT_HINT = "WishPix AI Creative Agent · Press Enter to send";
 
