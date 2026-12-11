@@ -1,53 +1,67 @@
+
 import { createServer } from "node:http";
 import { agent, falClient } from "./fal-client.mjs";
 
+// Local frontend URLs + deployed frontend URL from environment variables
 const allowedOrigins = [
   "http://127.0.0.1:5500",
   "http://localhost:5500",
+  ...(process.env.FRONTEND_ORIGIN || "")
+    .split(",")
+    .map(origin => origin.trim())
+    .filter(Boolean),
 ];
 
-/* Limits: a 5 MB photo becomes about 6.7 MB as base64 text, so the request limit is 8 MB */
+/* Request and image size limits */
 const MAX_BODY_BYTES = 8 * 1024 * 1024;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-const IMAGE_DATA_URL = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+={0,2})$/;
 
-/* Sent with every photo edit: the agent should only try the approved editing models */
+const IMAGE_DATA_URL =
+  /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+={0,2})$/;
+
+/* Approved editing models */
 const EDIT_MODEL_NOTE =
   "\n\nEdit the attached photo using only one of these approved editing models: " +
   "nano-banana-2/edit, nano-banana/edit, or openai/gpt-image-2/edit. " +
   "Do not try any other model.";
 
-/* An error whose message is safe to show to the user */
+/* Safe request error */
 class RequestError extends Error {}
 
 function sendJson(res, status, payload) {
-  res.writeHead(status, { "Content-Type": "application/json" });
+  res.writeHead(status, {
+    "Content-Type": "application/json",
+  });
+
   res.end(JSON.stringify(payload));
 }
 
-/* Reads the request body and stops if it gets too big */
+/* Read request body with size protection */
 async function readBody(req) {
   const chunks = [];
   let total = 0;
 
   for await (const chunk of req) {
     total += chunk.length;
+
     if (total > MAX_BODY_BYTES) {
       throw new RequestError("Request body is too large");
     }
+
     chunks.push(chunk);
   }
 
   return Buffer.concat(chunks).toString("utf8");
 }
 
-/* Checks the photo, uploads it to fal storage, and returns its URL */
+/* Validate and upload image to fal storage */
 async function uploadImage(image) {
   if (!image || typeof image.data !== "string") {
     throw new RequestError("The attached image is not valid");
   }
 
   const match = IMAGE_DATA_URL.exec(image.data);
+
   if (!match) {
     throw new RequestError("Please attach a PNG, JPG or WebP image");
   }
@@ -59,8 +73,16 @@ async function uploadImage(image) {
     throw new RequestError("The image is too large (maximum 5 MB)");
   }
 
-  const extension = mimeType === "image/jpeg" ? "jpg" : mimeType.split("/")[1];
-  const file = new File([bytes], `upload.${extension}`, { type: mimeType });
+  const extension =
+    mimeType === "image/jpeg"
+      ? "jpg"
+      : mimeType.split("/")[1];
+
+  const file = new File(
+    [bytes],
+    `upload.${extension}`,
+    { type: mimeType }
+  );
 
   return falClient.storage.upload(file);
 }
@@ -70,13 +92,16 @@ const server = createServer(async (req, res) => {
 
   const origin = req.headers.origin;
 
-  if (allowedOrigins.includes(origin)) {
+  // CORS configuration
+  if (origin && allowedOrigins.includes(origin)) {
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Vary", "Origin");
+
     res.setHeader(
       "Access-Control-Allow-Methods",
       "GET, POST, OPTIONS"
     );
+
     res.setHeader(
       "Access-Control-Allow-Headers",
       "Content-Type"
@@ -89,19 +114,23 @@ const server = createServer(async (req, res) => {
     return;
   }
 
+  // Health check route
   if (req.method === "GET" && req.url === "/api/health") {
     sendJson(res, 200, {
       status: "success",
       message: "WishPix backend is running",
     });
+
     return;
   }
 
+  // Image generation route
   if (req.method === "POST" && req.url === "/api/generate") {
     try {
       const body = await readBody(req);
 
       let data;
+
       try {
         data = JSON.parse(body);
       } catch {
@@ -111,23 +140,33 @@ const server = createServer(async (req, res) => {
       const prompt = data.prompt;
 
       if (typeof prompt !== "string" || !prompt.trim()) {
-        throw new RequestError("Please provide a valid creative prompt");
+        throw new RequestError(
+          "Please provide a valid creative prompt"
+        );
       }
 
-      // Plain text request by default; with a photo, send text + image URL together
       let agentInput = prompt.trim();
 
+      // Handle uploaded photo editing
       if (data.image) {
         console.log("Uploading attached image to fal storage...");
+
         const imageUrl = await uploadImage(data.image);
+
         console.log("Image uploaded.");
 
         agentInput = [
           {
             role: "user",
             content: [
-              { type: "input_text", text: `${prompt.trim()}${EDIT_MODEL_NOTE}` },
-              { type: "input_image", image_url: imageUrl },
+              {
+                type: "input_text",
+                text: `${prompt.trim()}${EDIT_MODEL_NOTE}`,
+              },
+              {
+                type: "input_image",
+                image_url: imageUrl,
+              },
             ],
           },
         ];
@@ -156,22 +195,27 @@ const server = createServer(async (req, res) => {
 
       // Extract generated image URLs
       const generatedImages = outputItems
-        .filter(item =>
-          item.type === "fal.artifact" &&
-          item.kind === "media" &&
-          item.media_type === "image"
+        .filter(
+          item =>
+            item.type === "fal.artifact" &&
+            item.kind === "media" &&
+            item.media_type === "image"
         )
         .flatMap(item => item.files || [])
-        .filter(file =>
-          typeof file.url === "string" &&
-          file.mime_type?.startsWith("image/")
+        .filter(
+          file =>
+            typeof file.url === "string" &&
+            file.mime_type?.startsWith("image/")
         )
         .map(file => ({
           url: file.url,
           mime_type: file.mime_type,
         }));
 
-      console.log("Generated images found:", generatedImages.length);
+      console.log(
+        "Generated images found:",
+        generatedImages.length
+      );
 
       sendJson(res, 200, {
         status: response.status,
@@ -185,10 +229,14 @@ const server = createServer(async (req, res) => {
       console.error("Generation error:", error.message);
 
       if (error instanceof RequestError) {
-        sendJson(res, error.message.includes("too large") ? 413 : 400, {
-          status: "error",
-          message: error.message,
-        });
+        sendJson(
+          res,
+          error.message.includes("too large") ? 413 : 400,
+          {
+            status: "error",
+            message: error.message,
+          }
+        );
       } else {
         sendJson(res, 500, {
           status: "error",
@@ -200,12 +248,16 @@ const server = createServer(async (req, res) => {
     return;
   }
 
+  // Unknown route
   sendJson(res, 404, {
     status: "error",
     message: "Route not found",
   });
 });
 
-server.listen(3000, () => {
-  console.log("WishPix backend running on http://localhost:3000");
+// Use hosting provider's port, or 3000 locally
+const PORT = process.env.PORT || 3000;
+
+server.listen(PORT, "0.0.0.0", () => {
+  console.log(`WishPix backend running on port ${PORT}`);
 });
