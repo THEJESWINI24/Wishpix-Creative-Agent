@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WishPix — AI Creative Agent</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles/style.css">
+</head>
+<body>
+
+    <div class="app">
+
+        <!-- NEW: left sidebar (brand, New chat, history) -->
+        <aside class="sidebar" id="sidebar">
+            <div class="brand">
+                <span class="brand-spark" aria-hidden="true">✦</span>
+                <h1 class="logo">WishPix</h1>
+            </div>
+
+            <button type="button" class="new-chat-btn" id="newChatBtn" title="Start a new chat">
+                + New chat
+            </button>
+
+            <p class="sidebar-label">Recents</p>
+            <nav class="history-list" id="historyList" aria-label="Chat history"></nav>
+        </aside>
+
+        <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+        <div class="main-pane">
+
+            <header class="navbar">
+                <button type="button" class="menu-btn" id="menuBtn" aria-label="Open chat history">☰</button>
+
+                <div class="nav-right">
+                    <div class="status-badge" id="statusBadge">
+                        <span class="status-dot"></span>
+                        <span class="status-text">Checking</span>
+                    </div>
+                </div>
+            </header>
+
+            <main class="chat-container">
+
+                <section class="chat-area" id="chatArea">
+                    <div class="welcome-state" id="welcomeState">
+                        <div class="welcome-spark" aria-hidden="true">✦</div>
+                        <h2>What would you like to create?</h2>
+                        <p>
+                            Describe an image, scene, or artistic style and WishPix will
+                            bring it to life.
+                        </p>
+
+                        <div class="suggestion-grid">
+                            <button type="button" class="suggestion-card" data-prompt="35mm film still of a rainy Tokyo street at night with warm neon reflections on wet asphalt">
+                                <span class="suggestion-title">Rainy Tokyo street</span>
+                                <span class="suggestion-desc">35mm film still · night reflections</span>
+                            </button>
+
+                            <button type="button" class="suggestion-card" data-prompt="Minimalist product shot of a matte ceramic coffee mug on dark stone in soft morning light">
+                                <span class="suggestion-title">Minimalist studio shot</span>
+                                <span class="suggestion-desc">Matte ceramic · soft morning light</span>
+                            </button>
+
+                            <button type="button" class="suggestion-card" data-prompt="Dreamy editorial illustration of a glass greenhouse filled with desert plants at golden hour">
+                                <span class="suggestion-title">Desert greenhouse</span>
+                                <span class="suggestion-desc">Editorial illustration · golden hour</span>
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="input-section">
+                    <div class="input-box">
+                        <div id="attachmentPreview" class="attachment-preview"></div>
+
+                        <textarea
+                            id="prompt"
+                            placeholder="Ask WishPix to create something..."
+                            rows="1"
+                        ></textarea>
+
+                        <div class="input-actions">
+                            <label
+                                for="imageUpload"
+                                class="action-button"
+                                title="Attach an image"
+                                aria-label="Upload image"
+                            >
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+                                    <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                    <path d="M21 15l-5-5L5 21"></path>
+                                </svg>
+                            </label>
+                            <input type="file" id="imageUpload" accept="image/*" hidden>
+
+                            <button
+                                type="button"
+                                id="generateBtn"
+                                aria-label="Send prompt"
+                                title="Send"
+                            >
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M12 19V5"></path>
+                                    <path d="M5 12l7-7 7 7"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <p class="input-hint" id="inputHint">
+                        WishPix AI Creative Agent · Press Enter to send
+                    </p>
+                </section>
+
+            </main>
+        </div>
+    </div>
+
+    <script src="scripts/script.js"></script>
+</body>
+</html>
