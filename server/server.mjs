@@ -242,9 +242,11 @@ const server = createServer(async (req, res) => {
           message: error.message,
         });
       } else {
+        // Show the real reason (never the key) so problems can be fixed quickly
+        const detail = String(error.message || "").slice(0, 300);
         sendJson(res, 500, {
           status: "error",
-          message: "Unable to process the creative request",
+          message: `Unable to process the creative request${detail ? `: ${detail}` : ""}`,
         });
       }
     }
@@ -264,4 +266,5 @@ const server = createServer(async (req, res) => {
 
 server.listen(PORT, () => {
   console.log(`WishPix backend running on port ${PORT}`);
+  console.log("FAL_KEY is set:", Boolean(process.env.FAL_KEY));
 });
