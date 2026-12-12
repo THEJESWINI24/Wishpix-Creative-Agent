@@ -132,3 +132,6 @@ Artificial Intelligence and Data Science Student
 
 GitHub: [THEJESWINI24](https://github.com/THEJESWINI24)
 
+**Live demo:** https://wishpix-creative-agent-2.onrender.com/
+
+> The app is hosted on Render's free plan, which sleeps when idle. The first load can take up to a minute.
