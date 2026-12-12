@@ -267,4 +267,9 @@ const server = createServer(async (req, res) => {
 server.listen(PORT, () => {
   console.log(`WishPix backend running on port ${PORT}`);
   console.log("FAL_KEY is set:", Boolean(process.env.FAL_KEY));
+  // Names only, never values: shows if the variable was saved under a slightly different name
+  console.log(
+    "Variable names that contain FAL:",
+    JSON.stringify(Object.keys(process.env).filter((n) => n.toUpperCase().includes("FAL")))
+  );
 });
