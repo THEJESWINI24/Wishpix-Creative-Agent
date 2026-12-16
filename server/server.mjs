@@ -1,10 +1,15 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { join, extname, normalize, sep } from "node:path";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { agent, falClient } from "./fal-client.mjs";
 
 /* Render (and other hosts) tell the app which port to use through PORT */
 const PORT = process.env.PORT || 3000;
+
+/* Login: the username and password are read from environment variables, never written in the code */
+const LOGIN_USERNAME = process.env.APP_USERNAME;
+const LOGIN_PASSWORD = process.env.APP_PASSWORD;
 
 /* The server also serves the website from the "public" folder, so one link shows the app */
 const PUBLIC_DIR = join(import.meta.dirname, "..", "public");
@@ -48,6 +53,32 @@ class RequestError extends Error {}
 function sendJson(res, status, payload) {
   res.writeHead(status, { "Content-Type": "application/json" });
   res.end(JSON.stringify(payload));
+}
+
+/* Compares two texts safely. Both are hashed first so they always have the same length,
+   and timingSafeEqual compares them in constant time (a normal === can leak hints) */
+function safeEqual(a, b) {
+  const hashA = createHash("sha256").update(a).digest();
+  const hashB = createHash("sha256").update(b).digest();
+  return timingSafeEqual(hashA, hashB);
+}
+
+/* Checks the username and password that the browser sends in the "Authorization" header */
+function isAuthorized(req) {
+  const header = req.headers.authorization || "";
+  if (!header.startsWith("Basic ")) return false;
+
+  // The browser sends "username:password" encoded as base64
+  const decoded = Buffer.from(header.slice(6), "base64").toString("utf8");
+  const colon = decoded.indexOf(":");
+  if (colon === -1) return false;
+
+  const username = decoded.slice(0, colon);
+  const password = decoded.slice(colon + 1);
+
+  const usernameOk = safeEqual(username, LOGIN_USERNAME);
+  const passwordOk = safeEqual(password, LOGIN_PASSWORD);
+  return usernameOk && passwordOk;
 }
 
 /* Sends a file from the "public" folder. Returns false if there is no such file. */
@@ -141,7 +172,33 @@ const server = createServer(async (req, res) => {
     return;
   }
 
-  if (req.method === "GET" && req.url === "/api/health") {
+  /* The health check only says "running" and uses no credits, so it stays open */
+  const isHealthCheck = req.method === "GET" && req.url === "/api/health";
+
+  /* LOGIN CHECK: runs before the page and before /api/generate.
+     Without the right username and password, nothing below this point can be reached */
+  if (!isHealthCheck) {
+    // If the variables are missing on the server, stay locked instead of open
+    if (!LOGIN_USERNAME || !LOGIN_PASSWORD) {
+      sendJson(res, 503, {
+        status: "error",
+        message: "Login is not set up on the server",
+      });
+      return;
+    }
+
+    if (!isAuthorized(req)) {
+      // The WWW-Authenticate header makes the browser show the login popup
+      res.writeHead(401, {
+        "Content-Type": "application/json",
+        "WWW-Authenticate": 'Basic realm="Wishpix", charset="UTF-8"',
+      });
+      res.end(JSON.stringify({ status: "error", message: "Login required" }));
+      return;
+    }
+  }
+
+  if (isHealthCheck) {
     sendJson(res, 200, {
       status: "success",
       message: "WishPix backend is running",
@@ -267,6 +324,8 @@ const server = createServer(async (req, res) => {
 server.listen(PORT, () => {
   console.log(`WishPix backend running on port ${PORT}`);
   console.log("FAL_KEY is set:", Boolean(process.env.FAL_KEY));
+  // Booleans only, never the values themselves
+  console.log("Login is set (APP_USERNAME and APP_PASSWORD):", Boolean(LOGIN_USERNAME && LOGIN_PASSWORD));
   // Names only, never values: shows if the variable was saved under a slightly different name
   console.log(
     "Variable names that contain FAL:",
