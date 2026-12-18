@@ -38,13 +38,13 @@ const IMAGE_DATA_URL = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]+=
 /* Sent with every photo edit: the agent should only try the approved editing models */
 const EDIT_MODEL_NOTE =
   "\n\nEdit the attached photo using only one of these approved editing models: " +
-  "nano-banana-2/edit, nano-banana/edit, or openai/gpt-image-2/edit. " +
+  "google/nano-banana-2.1/edit or openai/gpt-image-2/edit. " +
   "Do not try any other model.";
 
 /* Sent with every text-only request: the agent should only try the approved image models */
 const CREATE_MODEL_NOTE =
   "\n\nCreate the image using only one of these approved models: " +
-  "nano-banana-2, nano-banana, or openai/gpt-image-2. " +
+  "fal-ai/flux/schnell, fal-ai/flux/dev, google/nano-banana-2.1, or openai/gpt-image-2. " +
   "Do not try any other model.";
 
 /* An error whose message is safe to show to the user */
